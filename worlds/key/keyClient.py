@@ -1,11 +1,15 @@
 import asyncio
 import dolphin_memory_engine as dme
+from typing import TYPE_CHECKING
 from CommonClient import CommonContext, get_base_parser, gui_enabled, server_loop, ClientCommandProcessor, logger
 from Utils import async_start
 from worlds.LauncherComponents import launch
 
 from .locations import LOCATION_NAME_TO_ID
 from .items import allItems, chestItems, doorItems
+
+if TYPE_CHECKING:
+    import kvui
 
 class KirbyYarnCommandProcessor(ClientCommandProcessor):
     def __init__(self, ctx: CommonContext):
@@ -343,13 +347,20 @@ async def dolphinLoop(ctx: KirbyYarnContext):
     def relockFirstLevels():
         # If these doors are unlocked
         # receive_items() will correct that
-        dme.write_byte(0x906A7067 + (1 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (7 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (13 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (19 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (25 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (31 * 36), 0x01)
-        dme.write_byte(0x906A7067 + (37 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (1 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (1 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (7 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (7 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (13 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (13 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (19 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (19 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (25 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (25 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (31 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (31 * 36), 0x01)
+        if dme.read_byte(0x906A7067 + (37 * 36)) == 0x02:
+            dme.write_byte(0x906A7067 + (37 * 36), 0x01)
 
     while not ctx.exit_event.is_set():
         try:
