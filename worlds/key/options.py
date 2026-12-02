@@ -2,11 +2,17 @@ from Options import Toggle, Range, Choice, PerGameCommonOptions, DefaultOnToggle
 from dataclasses import dataclass
 
 class ShuffleDoors(DefaultOnToggle):
-    """Adds level doors and goals to the pool"""
+    """
+    IMPORTANT: Not implemented yet (Forced ON)
+    Adds level doors and goals to the pool
+    """
     display_name = "Shuffle Doors"
 
 class ShuffleChests(DefaultOnToggle):
-    """Adds chest apartment items, and soundtracks to the pool"""
+    """
+    IMPORTANT: Not implemented yet (Forced ON)
+    Adds chest apartment items, and soundtracks to the pool
+    """
     display_name = "Shuffle Chests"
 
 @dataclass
