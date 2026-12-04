@@ -11,6 +11,20 @@ from .items import allItems, chestItems, doorItems
 if TYPE_CHECKING:
     import kvui
 
+diskOrder = [
+    'Quilty Square Soundtrack', 'Grass Land Soundtrack', 'Hot Land Soundtrack', 'Treat Land Soundtrack', 'Water Land Soundtrack', 'Snow Land Soundtrack', 'Space Land Soundtrack', 'Dream Land Soundtrack',
+    'Quilty Court Soundtrack', 'Patch Castle Soundtrack',
+    'Fountain Gardens Soundtrack', 'Flower Fields Soundtrack', 'Rainbow Falls Soundtrack', 'Big-Bean Vine Soundtrack', 'Mole Hole Soundtrack', 'Weird Woods Soundtrack',
+    'Pyramid Sands Soundtrack', 'Lava Landing Soundtrack', 'Cool Cave Soundtrack', 'Dino Jungle Soundtrack', 'Dusk Dunes Soundtrack',
+    'Toy Tracks Soundtrack', 'Mushroom Run Soundtrack', 'Melody Town Soundtrack', 'Dark Manor Soundtrack',
+    'Splash Beach Soundtrack', 'Secret Island Soundtrack', 'Blub-Blub Ocean Soundtrack', 'Deep-Dive Deep Soundtrack',
+    'Snowy Fields Soundtrack', 'Cozy Cabin Soundtrack', 'Mt. Slide Soundtrack', 'Frosty Wheel Soundtrack',
+    'Future City Soundtrack', 'Tube Town Soundtrack', 'Stellar Way Soundtrack', 'Tankbot Soundtrack', 'Outer Rings Soundtrack',
+    'Green Greens', 'Butter Building', 'Bubbly Clouds', 'Gourment Race', 'Ice Cream Island', 'Halberd',
+    'Fangora Soundtrack', 'Hot Wings Soundtrack', 'Squashini Soundtrack', 'Capamari Soundtrack', 'King Dedede Soundtrack', 'Meta Knight Soundtrack', 'Yin-Yarn Soundtrack',
+    'Staff Credits Soundtrack'
+]
+
 class KirbyYarnCommandProcessor(ClientCommandProcessor):
     def __init__(self, ctx: CommonContext):
         super().__init__(ctx)
@@ -19,7 +33,7 @@ class KirbyYarnCommandProcessor(ClientCommandProcessor):
         """
         Check if Dolphin is connected
         """
-        if self.ctx.isDolphinConnected == True:
+        if self.ctx.isDolphinConnected:
             self.output("Dolphin is connected.")
         else:
             self.output("Dolphin is not connected.")
@@ -30,11 +44,11 @@ class KirbyYarnCommandProcessor(ClientCommandProcessor):
         """
         if check:
             self.output("Checking game location " + check)
-            checkID = LOCATION_NAME_TO_ID[check]
-            if checkID is None:
+            check_id = LOCATION_NAME_TO_ID[check]
+            if check_id is None:
                 self.output("Game location " + check + " not found.")
                 return False
-            async_start( self.ctx.send_msgs([{"cmd": "LocationChecks", "locations": [checkID]}]))
+            async_start( self.ctx.send_msgs([{"cmd": "LocationChecks", "locations": [check_id]}]))
             return True
         else:
             self.output("Please specify a location to be checked")
@@ -156,7 +170,7 @@ class KirbyYarnContext(CommonContext):
         return ui
 
 
-async def dolphinLoop(ctx: KirbyYarnContext):
+async def dolphin_loop(ctx: KirbyYarnContext):
     def un_hook_op():
         ### 'op' stands for 'operation'
         ctx.isFileOneLoaded = False
@@ -220,10 +234,11 @@ async def dolphinLoop(ctx: KirbyYarnContext):
         logger.info("Setup complete! You may now load file 1.")
 
     def receive_items():
-        relockFirstLevels()
+        relock_first_levels()
+        treasures_reset()
         # Get received item names
-        for item in ctx.items_received:
-            itemDict = item._asdict()
+        for itemInt in ctx.items_received:
+            itemDict = itemInt._asdict()
             itemName = allItems[itemDict["item"] - 2]
             if itemName in doorItems:
                 level_offset = 36
@@ -231,82 +246,105 @@ async def dolphinLoop(ctx: KirbyYarnContext):
 
                 for item in doorItems:
                     if itemName == item:
-                        if dme.read_byte(0x906A6F87) == 0:  # Check if saving
-                            # These other doors will be redirected correctly when unlocked
-                            if item == 'Patch Castle' and ctx.unlock_castle == False:
-                                # save data to AP server
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                     "key": (str(ctx.username) + "_unlock_castle"),
-                                     "operations": [{"operation": "replace", "value": True}]
-                                     }]))
-                                ctx.unlock_castle = True
-                            elif item == 'Fangora' and ctx.unlock_fangora == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_fangora"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_fangora = True
-                            elif item == 'Hot Wings' and ctx.unlock_hotwings == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_hotwings"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_hotwings = True
-                            elif item == 'Squashini' and ctx.unlock_squashini == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_squashini"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_squashini = True
-                            elif item == 'Capamari' and ctx.unlock_capamari == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_capamari"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_capamari = True
-                            elif item == 'King Dedede' and ctx.unlock_kingdedede == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_kingdedede"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_kingdedede = True
-                            elif item == 'Meta Knight' and ctx.unlock_metaknight == False:
-                                async_start(ctx.send_msgs(
-                                    [{"cmd": "Set",
-                                      "key": (str(ctx.username) + "_unlock_metaknight"),
-                                      "operations": [{"operation": "replace", "value": True}]
-                                      }]))
-                                ctx.unlock_metaknight = True
-                            # For Yin-Yarn give patch for dramatic effect
-                            elif item == 'Yin-Yarn':
-                                level = 0x906A9163
-                                if dme.read_byte(level) == 0x00:
-                                    dme.write_byte(level, 0x01)
-                                    break
+                        # These other doors will be redirected correctly when unlocked
+                        if item == 'Patch Castle' and ctx.unlock_castle == False:
+                            # save data to AP server
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                 "key": (str(ctx.username) + "_unlock_castle"),
+                                 "operations": [{"operation": "replace", "value": True}]
+                                 }]))
+                            ctx.unlock_castle = True
+                        elif item == 'Fangora' and ctx.unlock_fangora == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_fangora"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_fangora = True
+                        elif item == 'Hot Wings' and ctx.unlock_hotwings == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_hotwings"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_hotwings = True
+                        elif item == 'Squashini' and ctx.unlock_squashini == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_squashini"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_squashini = True
+                        elif item == 'Capamari' and ctx.unlock_capamari == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_capamari"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_capamari = True
+                        elif item == 'King Dedede' and ctx.unlock_kingdedede == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_kingdedede"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_kingdedede = True
+                        elif item == 'Meta Knight' and ctx.unlock_metaknight == False:
+                            async_start(ctx.send_msgs(
+                                [{"cmd": "Set",
+                                  "key": (str(ctx.username) + "_unlock_metaknight"),
+                                  "operations": [{"operation": "replace", "value": True}]
+                                  }]))
+                            ctx.unlock_metaknight = True
+                        # For Yin-Yarn give patch for dramatic effect
+                        elif item == 'Yin-Yarn':
+                            level = 0x906A9163
+                            if dme.read_byte(level) == 0x00:
+                                dme.write_byte(level, 0x01)
+                                break
 
-                            elif dme.read_byte(0x906A7067 + (unlock_hops * level_offset)) == 0x01:
-                                # And the normal levels will just unlock normally
-                                if dme.read_byte(0x906A7067 + (unlock_hops * level_offset)) == 0x01:
-                                    dme.write_byte(0x906A7067 + (unlock_hops * level_offset), 0x02)
-                                    break
-                            break
+                        elif dme.read_byte(0x906A7067 + (unlock_hops * level_offset)) == 0x01:
+                            # And the normal levels will just unlock normally
+                            if dme.read_byte(0x906A7067 + (unlock_hops * level_offset)) == 0x01:
+                                dme.write_byte(0x906A7067 + (unlock_hops * level_offset), 0x02)
+                                break
+                        break
                     unlock_hops += 1
                     
             elif itemName in chestItems:
-                pass
+                hops = 0
+                tiny_hops = 1
+                only_disk = False
+                for item in chestItems:
+                    if itemName == item:
+                        if tiny_hops == 1 and not only_disk:
+                            dme.write_byte(0x906A80EF + (hops * 12), 0x01)
+                            break
+                        if tiny_hops == 2 and not only_disk:
+                            dme.write_byte(0x906A80EF + (hops * 12) + (12 * 125), 0x01)
+                            break
+                        if tiny_hops == 3 or only_disk:
+                            diskHops = 0
+                            for disk in diskOrder:
+                                if item == disk:
+                                    dme.write_byte(0x906A8AC7 + (diskHops * 12), 0x01)
+                                    break
+                                diskHops += 1
+                    else:
+                        tiny_hops += 1
+                        if tiny_hops == 4:
+                            hops += 1
+                            tiny_hops = 1
+                            if hops >= 43:
+                                only_disk = True
 
-        redirectBossDoors()
+        redirect_boss_doors()
 
     def send_found_items():
         logger.info("Scanning game for things to send")
 
-    def redirectBossDoors():
+    def redirect_boss_doors():
         # Patch Castle
         if ctx.unlock_castle:
             dme.write_bytes(0x906A7068, b"\x90\x6C\x3D\x10")
@@ -344,7 +382,7 @@ async def dolphinLoop(ctx: KirbyYarnContext):
         else:
             dme.write_bytes(0x906A7728, b"\x90\x6C\x46\x70")
 
-    def relockFirstLevels():
+    def relock_first_levels():
         # If these doors are unlocked
         # receive_items() will correct that
         if dme.read_byte(0x906A7067 + (1 * 36)) == 0x02:
@@ -361,6 +399,27 @@ async def dolphinLoop(ctx: KirbyYarnContext):
             dme.write_byte(0x906A7067 + (31 * 36), 0x01)
         if dme.read_byte(0x906A7067 + (37 * 36)) == 0x02:
             dme.write_byte(0x906A7067 + (37 * 36), 0x01)
+
+    def treasures_reset():
+        # "Rows" refer to where the items are in relation to the treasures picker in Kirby's Pad.
+        #Top row
+        loop_num = 0
+        while loop_num < 43:
+            dme.write_byte(0x906A80EF + (loop_num * 12), 0x00)
+            loop_num += 1
+
+        # Bottom row
+        loop_num = 0
+        while loop_num < 43:
+            dme.write_byte(0x906A80EF + (loop_num * 12) + (12 * 125), 0x00)
+            loop_num += 1
+
+        # Disks
+        loop_num = 0
+        while loop_num < 52:
+            dme.write_byte(0x906A8AC7 + (loop_num * 12), 0x00)
+            loop_num += 1
+
 
     while not ctx.exit_event.is_set():
         try:
@@ -393,6 +452,7 @@ async def dolphinLoop(ctx: KirbyYarnContext):
                     if dme.read_byte(0x906A6C4F) == 0x00:
                         if (dme.read_bytes(0x906A7010, 4) == b'ROOM') & (ctx.stateRadioButton == 'inLevel'):
                             ctx.scheduleReceiveItems = True
+                            ctx.stateRadioButton = 'onMap'
                         elif (dme.read_bytes(0x906A7010, 4) != b'ROOM') & (ctx.stateRadioButton == 'onMap'):
                             ctx.stateRadioButton = 'inLevel'
                         ctx.isFileOneLoaded = True
@@ -451,7 +511,7 @@ async def main():
     ctx.run_cli()
     await asyncio.sleep(1)
 
-    ctx.dolphinLoop = asyncio.create_task(dolphinLoop(ctx), name="DolphinLoop")
+    ctx.dolphinLoop = asyncio.create_task(dolphin_loop(ctx), name="DolphinLoop")
 
     await ctx.exit_event.wait()
     await ctx.shutdown()
