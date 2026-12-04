@@ -125,6 +125,22 @@ chestLocations = (
 
 allLocations = startLocation + doorLocations + chestLocations
 
+accurateDoorLocations = doorLocations
+accurateDoorLocations.append(accurateDoorLocations.pop(7))
+accurateDoorLocations.append(accurateDoorLocations.pop(13))
+accurateDoorLocations.append(accurateDoorLocations.pop(19))
+accurateDoorLocations.append(accurateDoorLocations.pop(25))
+accurateDoorLocations.append(accurateDoorLocations.pop(31))
+accurateDoorLocations.append(accurateDoorLocations.pop(37))
+
+accurateChestLocations = chestLocations
+accurateChestLocations.append(accurateChestLocations.pop(21))
+accurateChestLocations.append(accurateChestLocations.pop(39))
+accurateChestLocations.append(accurateChestLocations.pop(57))
+accurateChestLocations.append(accurateChestLocations.pop(75))
+accurateChestLocations.append(accurateChestLocations.pop(93))
+accurateChestLocations.append(accurateChestLocations.pop(111))
+
 LOCATION_NAME_TO_ID = {}
 current_id = 0
 for check in allLocations:

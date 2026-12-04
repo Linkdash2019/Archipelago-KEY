@@ -5,12 +5,15 @@ from CommonClient import CommonContext, get_base_parser, gui_enabled, server_loo
 from Utils import async_start
 from worlds.LauncherComponents import launch
 
-from .locations import LOCATION_NAME_TO_ID
+from .locations import (
+    LOCATION_NAME_TO_ID,
+    accurateDoorLocations as doorLocations,
+    accurateChestLocations as chestLocations
+)
 from .items import allItems, chestItems, doorItems
 
 if TYPE_CHECKING:
     import kvui
-
 diskOrder = [
     'Quilty Square Soundtrack', 'Grass Land Soundtrack', 'Hot Land Soundtrack', 'Treat Land Soundtrack', 'Water Land Soundtrack', 'Snow Land Soundtrack', 'Space Land Soundtrack', 'Dream Land Soundtrack',
     'Quilty Court Soundtrack', 'Patch Castle Soundtrack',
@@ -38,23 +41,6 @@ class KirbyYarnCommandProcessor(ClientCommandProcessor):
         else:
             self.output("Dolphin is not connected.")
 
-    def _cmd_check(self, check: str="") -> bool:
-        """
-        Simulate checking game location
-        """
-        if check:
-            self.output("Checking game location " + check)
-            check_id = LOCATION_NAME_TO_ID[check]
-            if check_id is None:
-                self.output("Game location " + check + " not found.")
-                return False
-            async_start( self.ctx.send_msgs([{"cmd": "LocationChecks", "locations": [check_id]}]))
-            return True
-        else:
-            self.output("Please specify a location to be checked")
-            self.output("(Example: /check 'Patch Castle Goal'")
-            return False
-
     def _cmd_setup(self):
         """
         Setup file 1 for Archipelago use.
@@ -65,35 +51,15 @@ class KirbyYarnCommandProcessor(ClientCommandProcessor):
         else:
             self.output("Dolphin not connected.\nUnable to run setup.")
 
-    def _cmd_send(self):
+    def _cmd_update(self):
         """
-        Send found checks to the AP world
+        Sync status with the AP world
         """
         if self.ctx.isFileOneLoaded:
             self.ctx.scheduleSendItems = True
-        else:
-            self.output("Please load file 1 before running this command.")
-
-    def _cmd_receive(self):
-        """
-        Add received items to game save file 1
-        """
-        if self.ctx.isFileOneLoaded:
             self.ctx.scheduleReceiveItems = True
         else:
             self.output("Please load file 1 before running this command.")
-
-    def _cmd_debug(self):
-        """
-        This command is subject to change
-        """
-        self.output("Patch Castle: " + str(self.ctx.unlock_castle))
-        self.output("Fangora: " + str(self.ctx.unlock_fangora))
-        self.output("Hot Wings: " + str(self.ctx.unlock_hotwings))
-        self.output("Squashini: " + str(self.ctx.unlock_squashini))
-        self.output("Capamari: " + str(self.ctx.unlock_capamari))
-        self.output("King Dedede: " + str(self.ctx.unlock_kingdedede))
-        self.output("Meta Knight: " + str(self.ctx.unlock_metaknight))
 
 class KirbyYarnContext(CommonContext):
     game = "Kirby's Epic Yarn"
@@ -175,6 +141,9 @@ async def dolphin_loop(ctx: KirbyYarnContext):
         ### 'op' stands for 'operation'
         ctx.isFileOneLoaded = False
         ctx.isDolphinConnected = False
+        ctx.scheduleReceiveItems = False
+        ctx.scheduleSendItems = False
+        ctx.stateRadioButton = "inLevel"
         dme.un_hook()
 
     def file_setup_task():
@@ -238,14 +207,14 @@ async def dolphin_loop(ctx: KirbyYarnContext):
         treasures_reset()
         # Get received item names
         for itemInt in ctx.items_received:
-            itemDict = itemInt._asdict()
-            itemName = allItems[itemDict["item"] - 2]
-            if itemName in doorItems:
+            item_dict = itemInt._asdict()
+            item_name = allItems[item_dict["item"] - 2]
+            if item_name in doorItems:
                 level_offset = 36
                 unlock_hops = 0
 
                 for item in doorItems:
-                    if itemName == item:
+                    if item_name == item:
                         # These other doors will be redirected correctly when unlocked
                         if item == 'Patch Castle' and ctx.unlock_castle == False:
                             # save data to AP server
@@ -312,12 +281,12 @@ async def dolphin_loop(ctx: KirbyYarnContext):
                         break
                     unlock_hops += 1
                     
-            elif itemName in chestItems:
+            elif item_name in chestItems:
                 hops = 0
                 tiny_hops = 1
                 only_disk = False
                 for item in chestItems:
-                    if itemName == item:
+                    if item_name == item:
                         if tiny_hops == 1 and not only_disk:
                             dme.write_byte(0x906A80EF + (hops * 12), 0x01)
                             break
@@ -325,12 +294,12 @@ async def dolphin_loop(ctx: KirbyYarnContext):
                             dme.write_byte(0x906A80EF + (hops * 12) + (12 * 125), 0x01)
                             break
                         if tiny_hops == 3 or only_disk:
-                            diskHops = 0
+                            disk_hops = 0
                             for disk in diskOrder:
                                 if item == disk:
-                                    dme.write_byte(0x906A8AC7 + (diskHops * 12), 0x01)
+                                    dme.write_byte(0x906A8AC7 + (disk_hops * 12), 0x01)
                                     break
-                                diskHops += 1
+                                disk_hops += 1
                     else:
                         tiny_hops += 1
                         if tiny_hops == 4:
@@ -342,7 +311,40 @@ async def dolphin_loop(ctx: KirbyYarnContext):
         redirect_boss_doors()
 
     def send_found_items():
-        logger.info("Scanning game for things to send")
+        checked_list_id = [LOCATION_NAME_TO_ID['Start']]
+        # Doors
+        for item in doorLocations:
+            hops = doorLocations.index(item)
+            if dme.read_byte(0x906A7067 + (hops * 36)) == 3:
+                # Check if door has a medal
+                if dme.read_byte(0x906A7067 + (hops * 36) + 8) < 255:
+                    checked_list_id.append(LOCATION_NAME_TO_ID[item])
+
+        # Chests
+        level_hops = 0
+        item_hops = 0
+        for item in chestLocations:
+            if item_hops == 3:
+                level_hops += 1
+                item_hops = 0
+
+            if item_hops == 0:
+                if dme.read_byte(0x906A7067 + (level_hops * 36) + 24) in (1, 3, 5, 7):
+                    checked_list_id.append(LOCATION_NAME_TO_ID[item])
+            elif item_hops == 1:
+                if dme.read_byte(0x906A7067 + (level_hops * 36) + 24) in (2, 3, 6, 7):
+                    checked_list_id.append(LOCATION_NAME_TO_ID[item])
+            elif item_hops == 2:
+                if dme.read_byte(0x906A7067 + (level_hops * 36) + 24) in (4, 5, 6, 7):
+                    checked_list_id.append(LOCATION_NAME_TO_ID[item])
+            item_hops += 1
+
+        # Send found checks to server
+        async_start(ctx.send_msgs([{"cmd": "LocationChecks", "locations": checked_list_id}]))
+
+        #Yin-Yarn
+        if dme.read_byte(0x906A7067 + (49 * 36) + 8) < 255:
+            async_start(ctx.send_msgs([{"cmd": "StatusUpdate", "status": 30}]))
 
     def redirect_boss_doors():
         # Patch Castle
@@ -451,6 +453,7 @@ async def dolphin_loop(ctx: KirbyYarnContext):
 
                     if dme.read_byte(0x906A6C4F) == 0x00:
                         if (dme.read_bytes(0x906A7010, 4) == b'ROOM') & (ctx.stateRadioButton == 'inLevel'):
+                            ctx.scheduleSendItems = True
                             ctx.scheduleReceiveItems = True
                             ctx.stateRadioButton = 'onMap'
                         elif (dme.read_bytes(0x906A7010, 4) != b'ROOM') & (ctx.stateRadioButton == 'onMap'):
@@ -461,10 +464,12 @@ async def dolphin_loop(ctx: KirbyYarnContext):
                         ctx.isFileOneLoaded = False
 
                     if (dme.read_byte(0x906A6C4F) == 0x00) and (ctx.slot is not None):
-                        if ctx.scheduleReceiveItems:
-                            receive_items()
                         if ctx.scheduleSendItems:
                             send_found_items()
+                            await asyncio.sleep(2)
+                        if ctx.scheduleReceiveItems:
+                            receive_items()
+
 
                     ctx.scheduleReceiveItems = False
                     ctx.scheduleSendItems = False
